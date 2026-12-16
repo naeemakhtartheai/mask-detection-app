@@ -1,4 +1,6 @@
 Flask==2.2.5
-tensorflow==2.13.0
-opencv-python
 flask-cors
+tensorflow==2.13.0
+numpy
+Pillow
+firebase-admin

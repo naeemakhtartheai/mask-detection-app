@@ -1,123 +1,73 @@
-Mask Detection App
-A web application that detects whether a person is wearing a mask using a MobileNetV2 deep learning model. The app is powered by Flask on the backend, with a React.js frontend. Predictions are stored in Firebase Firestore.
+# Mask Detection App
 
-Table of Contents
-Features
+A full-stack computer vision app: upload a photo and a fine-tuned **MobileNetV2** model predicts **Mask** or **No Mask**. A Flask API serves the model, a React UI handles upload and preview, and each prediction is logged to Firebase Firestore.
 
-Installation
+## Architecture
 
-Usage
+```mermaid
+flowchart LR
+    U[React UI<br/>upload + preview] -- multipart POST /predict --> F[Flask API]
+    F --> P[Preprocess<br/>224×224, scale 0-1]
+    P --> M[MobileNetV2 classifier<br/>Keras .h5]
+    M --> F
+    F -- prediction --> U
+    F -. optional .-> DB[(Firestore<br/>predictions)]
+```
 
-Technologies Used
+| Path | Role |
+|---|---|
+| `backend/app.py` | Flask API: `/predict` loads the image, runs the model, logs to Firestore |
+| `backend/mask_detector_model.h5` | Trained MobileNetV2-based classifier |
+| `frontend/src/components/UploadForm.js` | Upload form, image preview, result display |
 
-Contributing
+## Setup
 
-License
+Requires Python 3.8–3.11 (TensorFlow 2.13) and Node.js 18+.
 
-Features
-Mask detection: Uses a pre-trained MobileNetV2 model to classify whether a person is wearing a mask or not.
+**Backend**
 
-Real-time prediction: Upload an image to get an instant prediction.
-
-Firebase: Stores prediction results in Firebase Firestore.
-
-Frontend: Built with React.js to provide an intuitive UI.
-
-Installation
-Prerequisites
-Node.js (v12 or higher)
-
-Python (v3.6 or higher)
-
-npm or yarn for package management
-
-Firebase account and credentials for Firebase Firestore
-
-Frontend (React)
-Clone the repository:
-
-bash
-Copy
-Edit
+```bash
 git clone https://github.com/naeemakhtartheai/mask-detection-app.git
-cd mask-detection-app/frontended
-Install dependencies:
-
-bash
-Copy
-Edit
-npm install
-Start the development server:
-
-bash
-Copy
-Edit
-npm start
-Backend (Flask + TensorFlow)
-Navigate to the backend folder:
-
-bash
-Copy
-Edit
 cd mask-detection-app/backend
-Install dependencies:
-
-bash
-Copy
-Edit
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-Download the pre-trained MobileNetV2 model (mask_detector_model.h5) and place it in the backend folder.
+python app.py                                      # http://127.0.0.1:5000
+```
 
-Place your Firebase credentials file (firebase_config.json) in the backend folder.
+Firestore logging is optional. To turn it on, put a Firebase service-account key at `backend/firebase_config.json` (git-ignored). Without it the API still returns predictions.
 
-Run the backend server:
+**Frontend** (new terminal)
 
-bash
-Copy
-Edit
-python app.py
-The backend will run on http://127.0.0.1:5000, and the frontend should be accessible at http://localhost:3000.
+```bash
+cd mask-detection-app/frontend
+npm install
+npm start                                          # http://localhost:3000
+```
 
-Usage
-After starting both the frontend and backend, go to http://localhost:3000 to use the mask detection app.
+## API
 
-Upload an image of a person to detect if they are wearing a mask or not.
+`POST /predict` with form field `image`
 
-The app will predict the mask status and show the result. Predictions are also saved to Firebase Firestore.
+```json
+{ "prediction": "Mask" }
+```
 
-Technologies Used
-Frontend: React.js, JavaScript, CSS
+## Tech
 
-Backend: Python, Flask, TensorFlow (MobileNetV2)
+TensorFlow / Keras · MobileNetV2 · Flask · React · Axios · Firebase Firestore
 
-Database: Firebase Firestore
+## Limitations
 
-Other: HTML, CSS, Bootstrap for UI
+- Classifies the whole image; there is no face detector, so photos with several people or small faces are unreliable.
+- Training data, notebook, and accuracy metrics are not yet in the repo.
+- The API URL is hard-coded to `127.0.0.1:5000` in the frontend.
 
-Contributing
-Fork the repo.
+## Roadmap
 
-Create a new branch (git checkout -b feature-name).
+- Add face detection so each face is classified separately
+- Publish the training notebook and evaluation metrics
+- Webcam mode for real-time detection
 
-Make your changes and commit them (git commit -am 'Add feature').
+## License
 
-Push your changes (git push origin feature-name).
-
-Open a Pull Request.
-
-License
-This project is licensed under the MIT License.
-
-How to Add This:
-Create a README.md file in the root of your project (mask-detection-app/).
-
-Paste the above content into the file.
-
-Commit and push it:
-
-bash
-Copy
-Edit
-git add README.md
-git commit -m "Add README for Mask Detection App"
-git push
+MIT
