@@ -46,23 +46,37 @@ flowchart LR
 
 ## Setup
 
-Python 3.10–3.12 and Node.js 18+.
+Requires Python 3.10–3.12 and [Node.js](https://nodejs.org) 18 or newer.
+
+**Windows (one click):** double-click `run.bat`. It installs everything, starts the API in its own window and opens the web app.
+
+**macOS / Linux:** `./run.sh`
+
+**Manual:**
 
 ```bash
-git clone https://github.com/naeemakhtartheai/mask-detection-app.git
-cd mask-detection-app/backend
+cd backend
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python app.py                                      # http://127.0.0.1:5000
+python app.py                                      # API on http://127.0.0.1:5000
 ```
 
 ```bash
-cd mask-detection-app/frontend
+cd frontend
 npm install
-npm start                                          # http://localhost:3000
+npm start                                          # app on http://localhost:3000
 ```
 
+> Install into a fresh virtual environment. The model needs TensorFlow 2.16+ (Keras 3), and the face detector needs OpenCV 4.x.
+
 Set `REACT_APP_API_URL` to point the UI at another API address. Firestore logging turns on only if `backend/firebase_config.json` exists (it is git-ignored).
+
+## Tests
+
+```bash
+cd backend && pip install pytest && pytest -q      # API tests with the real model
+cd frontend && npm test                             # UI test
+```
 
 ## API
 
