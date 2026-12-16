@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+jest.mock('axios', () => ({ get: () => Promise.resolve({ data: {} }), post: () => Promise.resolve({ data: {} }) }));
+
+test('renders the upload dropzone', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText(/Drop a photo here/i)).toBeInTheDocument();
 });

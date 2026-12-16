@@ -1,6 +1,8 @@
 Flask==2.2.5
+Werkzeug<3
 flask-cors
-tensorflow==2.13.0
-numpy
+tensorflow>=2.16,<2.19
+numpy<2.1
+opencv-python-headless
 Pillow
-firebase-admin
+firebase-admin  # optional: only used if backend/firebase_config.json exists

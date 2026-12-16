@@ -1,30 +1,52 @@
-# Mask Detection App
+# Mask Detection App · MaskSense
 
-A full-stack computer vision app: upload a photo and a fine-tuned **MobileNetV2** model predicts **Mask** or **No Mask**. A Flask API serves the model, a React UI handles upload and preview, and each prediction is logged to Firebase Firestore.
+**MaskSense**: a full-stack computer vision app that finds every face in a photo or webcam frame and tells you, face by face, whether a mask is worn, with a confidence score, in well under a second.
+
+![MaskSense](docs/screenshot.png)
+
+## Highlights
+
+- **Face-by-face detection:** OpenCV locates each face, and a fine-tuned MobileNetV2 classifies each one. Group photos work.
+- **Upload or webcam:** drag and drop a photo, or capture a frame from your camera.
+- **Clear results:** colored boxes with labels, an overall verdict, confidence, face count, masked/unmasked ratio, and inference time.
+- **Recent history:** click back through your last six analyses.
+- **Health check:** the header shows whether the model API is online.
+
+## Model
+
+MobileNetV2 (ImageNet weights, frozen) with a new classification head, trained with `training/train.py` on the open
+[Face-Mask-Detection dataset](https://github.com/chandrikadeb7/Face-Mask-Detection) (MIT, 4,095 images).
+
+| Metric (20% held-out, 818 images) | Value |
+|---|---|
+| Accuracy | 99.5% |
+| Mask precision / recall | 99.8% / 99.3% |
+| No-mask precision / recall | 99.3% / 99.8% |
+
+Part of that dataset uses digitally added masks, so expect lower accuracy on real-world photos than these numbers suggest.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U[React UI<br/>upload + preview] -- multipart POST /predict --> F[Flask API]
-    F --> P[Preprocess<br/>224×224, scale 0-1]
-    P --> M[MobileNetV2 classifier<br/>Keras .h5]
-    M --> F
-    F -- prediction --> U
-    F -. optional .-> DB[(Firestore<br/>predictions)]
+    U[React UI<br/>upload or webcam] -- POST /predict --> F[Flask API]
+    F --> D[OpenCV face detector]
+    D --> C[MobileNetV2 classifier<br/>per face]
+    C --> F
+    F -- boxes, labels, confidence --> U
+    F -. optional .-> DB[(Firestore)]
 ```
 
 | Path | Role |
 |---|---|
-| `backend/app.py` | Flask API: `/predict` loads the image, runs the model, logs to Firestore |
-| `backend/mask_detector_model.h5` | Trained MobileNetV2-based classifier |
-| `frontend/src/components/UploadForm.js` | Upload form, image preview, result display |
+| `backend/app.py` | Flask API: `/predict` and `/health` |
+| `backend/mask_detector_model.h5` | Trained classifier (Keras 3) |
+| `training/train.py` | Reproducible training script; writes `training/metrics.json` |
+| `frontend/src/App.js` | React UI: upload, webcam, results, history |
 
 ## Setup
 
-Requires Python 3.8–3.11 (TensorFlow 2.13) and Node.js 18+.
-
-**Backend**
+Python 3.10–3.12 and Node.js 18+.
 
 ```bash
 git clone https://github.com/naeemakhtartheai/mask-detection-app.git
@@ -34,39 +56,41 @@ pip install -r requirements.txt
 python app.py                                      # http://127.0.0.1:5000
 ```
 
-Firestore logging is optional. To turn it on, put a Firebase service-account key at `backend/firebase_config.json` (git-ignored). Without it the API still returns predictions.
-
-**Frontend** (new terminal)
-
 ```bash
 cd mask-detection-app/frontend
 npm install
 npm start                                          # http://localhost:3000
 ```
 
+Set `REACT_APP_API_URL` to point the UI at another API address. Firestore logging turns on only if `backend/firebase_config.json` exists (it is git-ignored).
+
 ## API
 
-`POST /predict` with form field `image`
+`POST /predict` with form field `image`:
 
 ```json
-{ "prediction": "Mask" }
+{
+  "prediction": "No Mask",
+  "confidence": 0.998,
+  "faces": [{"box": [120, 80, 210, 240], "label": "No Mask", "confidence": 0.998}],
+  "mode": "faces",
+  "width": 640, "height": 480, "latency_ms": 120
+}
 ```
 
-## Tech
-
-TensorFlow / Keras · MobileNetV2 · Flask · React · Axios · Firebase Firestore
+`mode` is `whole_image` when no face is found and the whole image was classified. `GET /health` reports model status.
 
 ## Limitations
 
-- Classifies the whole image; there is no face detector, so photos with several people or small faces are unreliable.
-- Training data, notebook, and accuracy metrics are not yet in the repo.
-- The API URL is hard-coded to `127.0.0.1:5000` in the frontend.
+- The Haar-cascade face detector misses faces that are small, turned sideways or heavily occluded. Those photos fall back to whole-image classification.
+- Two classes only: an incorrectly worn mask (e.g. below the nose) isn't treated separately.
+- Accuracy on real photos is lower than the held-out score above.
 
-## Roadmap
+## Retrain
 
-- Add face detection so each face is classified separately
-- Publish the training notebook and evaluation metrics
-- Webcam mode for real-time detection
+```bash
+python training/train.py --data path/to/dataset --out backend/mask_detector_model.h5
+```
 
 ## License
 
