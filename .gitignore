@@ -25,3 +25,10 @@ yarn-error.log*
 
 # OS generated files
 Thumbs.db
+
+# python
+__pycache__/
+*.pyc
+venv/
+backend/temp/
+backend/firebase_config.json
