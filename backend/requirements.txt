@@ -1,6 +1,7 @@
-Flask==2.2.5
+flask>=3.0
 flask-cors
-tensorflow==2.13.0
-numpy
+tensorflow>=2.16,<2.19
+numpy<2.1
+opencv-python-headless>=4.8,<5  # 5.x dropped the Haar cascade face detector
 Pillow
-firebase-admin
+firebase-admin  # optional: only used if backend/firebase_config.json exists
